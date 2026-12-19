@@ -1,4 +1,4 @@
-## Babel 26.16.141244
+## Babel 26.16.144969
 
 (dev)
 
@@ -62,6 +62,7 @@ respective authors.
 #### 26.17 (dev)
 
 * (Internal changes)
+* `\unselectlanguage`
 
 #### 26.16 (2026-11-10)
 

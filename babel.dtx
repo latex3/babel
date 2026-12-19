@@ -34,7 +34,7 @@
   \DocumentMetadata{ tagging = on, language = en-GB }
 \fi
 \ProvidesFile{babel.dtx}%
-  [2026/11/12 v26.16.141244
+  [2026/12/19 v26.16.144969
    The multilingual framework for pdfLaTeX, LuaLaTeX and XeLaTeX] 
 \documentclass{ltxdoc}
 \usepackage{babel}
@@ -2037,6 +2037,20 @@ Think of it as a kind of temporary |\nofiles|, just for this command.
 \end{itemize}
 \end{warning}
 
+\Describe{\unselectlanguage}{}
+
+\New{26.17} Unselects the \textit{current} language, by restoring the
+previous one. For large spans of text, an environment can be
+inconvenient because anything inside is local. Furthermore, very often
+you want to restore the previous language whatever this may be. (Note
+you can return to the main language simply with
+|\selectlanguage{\mainlocalename}|.)
+
+\begin{warning}
+  |\unselectlanguage| and the corresponding |\selectlanguage| must be
+  in the same grouping level.
+\end{warning}
+
 \Describe{\foreignlanguage}{\oarg{option-list}\marg{language}\marg{text}}
 
 It takes two mandatory arguments; the second argument is a phrase to be
@@ -2455,7 +2469,8 @@ three options have been available in previous versions.
 
 \Describe{KeepShorthandsActive}{}
 Tells \babel{} not to deactivate shorthands after loading a language
-file, so that they are also available in the preamble.
+file, so that they are also available in the preamble. Note you can
+still use shorthands with |\babelshorthand|, which is safer.
 
 \Describe{headfoot=}{\meta{language}} By default, headlines and
 footlines are not touched (only marks), and if they contain
@@ -6387,8 +6402,8 @@ wouldn’t exist.
 % \section{Tools}
 %
 %    \begin{macrocode}
-%<<version=26.16.141244>>
-%<<date=2026/11/12>>
+%<<version=26.16.144969>>
+%<<date=2026/12/19>>
 %    \end{macrocode}
 %
 % \textbf{Do not use the following macros in \texttt{ldf} files. They
@@ -6702,9 +6717,9 @@ wouldn’t exist.
 %
 % Ordered key/value lists (aka associative arrays). The setter either
 % replaces the current value if the key exists, or adds the new
-% key/value at the end. The getter returns either the value if the key
-% exists or |\relax|. The code is based on arguments delimited by the
-% keys. The internal structure is a list of
+% key/value at the end (globally). The getter returns either the value
+% if the key exists or |\relax|. The code is based on arguments
+% delimited by the keys. The internal structure is a list of
 % |\bbl@elt <key>\@@ {<value>}| (with the \texttt{ini} data,
 % |\bbl@elt <section>/<key>\@@ {<value>}|).
 %
@@ -6713,10 +6728,10 @@ wouldn’t exist.
 \def\bbl@array@set#1#2#3{%
   \def\bbl@array@aux##1\bbl@elt#2\@@##2##3\bbl@array@aux##4{%
     \ifx\bbl@noelt##2%
-      \def#1{##1\bbl@elt#2\@@{##4}}%
+      \gdef#1{##1\bbl@elt#2\@@{##4}}%
     \else
       \def\bbl@array@aux####1\bbl@elt#2\@@####2####3\bbl@array@aux####4{%
-        \def#1{####1\bbl@elt#2\@@{####4}####3}}%
+        \gdef#1{####1\bbl@elt#2\@@{####4}####3}}%
       \expandafter\bbl@array@aux#1\bbl@array@aux{#3}%
     \fi}%
   \expandafter\bbl@array@aux#1\bbl@elt#2\@@\bbl@noelt\bbl@array@aux{#3}}
@@ -6997,7 +7012,6 @@ wouldn’t exist.
 \DeclareOption{activeacute}{}
 \DeclareOption{activegrave}{}
 \DeclareOption{debug}{}
-\DeclareOption{debug-german}{} % Temporary
 \DeclareOption{noconfigs}{}
 \DeclareOption{showlanguages}{}
 \DeclareOption{silent}{}
@@ -7023,11 +7037,10 @@ wouldn’t exist.
 <@More package options@>
 %    \end{macrocode}
 %
-% Handling of package options is done in three passes. (I [JBL] am not
+% Handling of package options is done in two passes. (I [JBL] am not
 % very happy with the idea, anyway.) The first one processes options
 % which has been declared above or follow the syntax |<key>=<value>|,
-% the second one loads the requested languages, except the main one if
-% set with the key |main|, and the third one loads the latter. First,
+% the second one loads the requested languages. First,
 % we “flag” valid keys with a nil value.
 %
 %    \begin{macrocode}
@@ -7407,14 +7420,14 @@ wouldn’t exist.
 % with the name of the current language as its argument.
 %
 % \macro{\bbl@language@stack}
-% The previous solution works for one level of nesting groups, but
-% as soon as more levels are used it is no longer adequate. For
-% that case we need to keep track of the nested languages using a
-% stack mechanism. This stack is called |\bbl@language@stack| and
-% initially empty.
+% The previous solution works for one level of nesting groups, but as
+% soon as more levels are used it is no longer adequate. For that case
+% we need to keep track of the nested languages using a stack
+% mechanism. This stack is called |\bbl@language@stack| and initially
+% let to a double |\relax|, which works as an ‘end’ marker.
 %
 %    \begin{macrocode}
-\def\bbl@language@stack{}
+\def\bbl@language@stack{\relax\relax}
 %    \end{macrocode}
 %
 % When using a stack we need a mechanism to push an element on the
@@ -7422,60 +7435,40 @@ wouldn’t exist.
 %
 % \macro{\bbl@push@language}
 % \macro{\bbl@pop@language}
-% The stack is simply a list of languagenames, separated with a `+'
-% sign; the push function can be simple:
-%
+% The stack is simply a list of language names and the corresponding
+% options, saved in |\bbl@tostack| at the previous |\selectlanguage|.
+% Used only once.
+
 %    \begin{macrocode}
+\let\bbl@tostack\@empty
 \def\bbl@push@language{%
-  \ifx\languagename\@undefined\else
-    \ifx\currentgrouplevel\@undefined
-      \xdef\bbl@language@stack{\languagename+\bbl@language@stack}%
-    \else
-      \ifnum\currentgrouplevel=\z@
-        \xdef\bbl@language@stack{\languagename+}%
-      \else
-        \xdef\bbl@language@stack{\languagename+\bbl@language@stack}%
-      \fi
-    \fi
-  \fi}
+  \xdef\bbl@language@stack{\bbl@tostack\bbl@language@stack}}%
 %    \end{macrocode}
 %
-% Retrieving information from the stack is a little bit less simple, as
-% we need to remove the element from the stack while storing it in the
-% macro |\languagename|. For this we first define a helper function.
-%
-% \macro{\bbl@pop@lang}
-% This macro stores its first element (which is delimited by the
-% `+'-sign) in |\languagename| and stores the rest of the string in
-% |\bbl@language@stack|.
+% First, an first auxiliary macro that pops the first two elements
+% (language and options) of |\bbl@language@stack|.
 %
 %    \begin{macrocode}
-\def\bbl@pop@lang#1+#2\@@{%
-  \edef\languagename{#1}%
-  \xdef\bbl@language@stack{#2}}
-%    \end{macrocode}
-%
-% The reason for the somewhat weird arrangement of arguments to the
-% helper function is the fact it is called in the following way.
-% This means that before |\bbl@pop@lang| is executed \TeX\ first
-% \emph{expands} the stack, stored in |\bbl@language@stack|. The
-% result of that is that the argument string of |\bbl@pop@lang|
-% contains one or more language names, each followed by a `+'-sign
-% (zero language names won't occur as this macro will only be
-% called after something has been pushed on the stack).
-%
-%    \begin{macrocode}
-\let\bbl@ifrestoring\@secondoftwo
-\def\bbl@pop@language{%
-  \expandafter\bbl@pop@lang\bbl@language@stack\@@
-  \let\bbl@ifrestoring\@firstoftwo
-  \expandafter\bbl@set@language\expandafter{\languagename}%
-  \let\bbl@ifrestoring\@secondoftwo}
-%    \end{macrocode}
 %
 % Once the name of the previous language is retrieved from the stack,
 % it is fed to |\bbl@set@language| to do the actual work of
-% switching everything that needs switching.
+% switching everything that needs switching. Remember |\bbl@set@language|
+% is just |\selectlanguage| but without the stack operations.
+%
+%    \begin{macrocode}
+\def\bbl@pop@lang#1#2#3\@@{%           
+  \def\bbl@tempc{#1}%
+  \def\bbl@tempd{#2}%
+  \xdef\bbl@language@stack{#3}}
+\let\bbl@ifrestoring\@secondoftwo
+\def\bbl@pop@language{%
+  \expandafter\bbl@pop@lang\bbl@language@stack\@@
+  \bbl@ifsamestring{\bbl@tempc}{\relax}%
+    {\bbl@error{stack-exhausted}{}{}{}}%
+    {\let\bbl@ifrestoring\@firstoftwo
+     \bbl@exp{\\\bbl@set@language{\bbl@tempc}{\bbl@tempd}}%
+     \let\bbl@ifrestoring\@secondoftwo}}
+%    \end{macrocode}
 %
 % An alternative way to identify languages (in the \babel{} sense)
 % with a numerical value is introduced in 3.30. This is one of the
@@ -7510,13 +7503,11 @@ wouldn’t exist.
 %    \begin{macrocode}
 \let\bbl@select@opts\@empty
 \expandafter\def\csname selectlanguage \endcsname{%
-  \@ifnextchar[\bbl@select@s{\bbl@select@s[]}}
-\def\bbl@select@s[#1]#2{%
-  \bbl@forkv{#1}{\bbl@array@set\bbl@select@opts{##1}{##2}}%
-  \ifnum\bbl@hymapsel=\@cclv\let\bbl@hymapsel\tw@\fi
+  \@ifnextchar[\bbl@selectlanguage{\bbl@selectlanguage[]}}
+\def\bbl@selectlanguage[#1]#2{%
   \bbl@push@language
   \aftergroup\bbl@pop@language
-  \bbl@set@language{#2}}
+  \bbl@set@language{#2}{#1}}
 \let\endselectlanguage\relax
 %    \end{macrocode}
 %
@@ -7546,9 +7537,13 @@ wouldn’t exist.
 %
 %    \begin{macrocode}
 \def\BabelContentsFiles{toc,lof,lot}
-\def\bbl@set@language#1{% from selectlanguage, pop@
+\def\bbl@set@language#1#2{% from selectlanguage, pop@
+  \global\let\bbl@select@opts\@empty
+  \bbl@forkv{#2}{\bbl@array@set\bbl@select@opts{##1}{##2}}%
+  \ifnum\bbl@hymapsel=\@cclv\let\bbl@hymapsel\tw@\fi
   % The old buggy way. Preserved for compatibility, but simplified
   \edef\languagename{\expandafter\string#1\@empty}%
+  \edef\bbl@tostack{{#1}{#2}}%
   \select@language{\languagename}%
   \bbl@array@get\bbl@select@opts{main}\bbl@tempa
   \ifx\bbl@tempa\relax\else
@@ -7568,8 +7563,7 @@ wouldn’t exist.
         \bbl@usehooks{write}{}%
       \fi
     \fi
-  \fi
-  \let\bbl@select@opts\@empty}
+  \fi}
 %
 \let\bbl@restorelastskip\relax
 \let\bbl@savelastskip\relax
@@ -7762,7 +7756,8 @@ wouldn’t exist.
   \@ifnextchar[\bbl@otherlanguage@s{\bbl@otherlanguage@s[]}}
 \def\bbl@otherlanguage@s[#1]#2{%
   \def\bbl@selectorname{other*}%
-  \ifnum\bbl@hymapsel=\@cclv\chardef\bbl@hymapsel4\relax\fi
+  \ifnum\bbl@hymapsel=\@cclv\chardef\bbl@hymapsel4\relax\fi 
+  \global\let\bbl@select@opts\@empty
   \bbl@forkv{#1}{\bbl@array@set\bbl@select@opts{##1}{##2}}%
   \foreign@language{#2}}
 %    \end{macrocode}
@@ -7823,6 +7818,7 @@ wouldn’t exist.
 \providecommand\bbl@foreign@x[3][]{%
   \begingroup
     \def\bbl@selectorname{foreign}%
+    \global\let\bbl@select@opts\@empty
     \bbl@forkv{#1}{\bbl@array@set\bbl@select@opts{##1}{##2}}%
     \let\BabelText\@firstofone
     \bbl@beforeforeign
@@ -8038,9 +8034,9 @@ wouldn’t exist.
 \let\uselocale\setlocale
 \let\locale\setlocale
 \let\selectlocale\setlocale
-\let\textlocale\setlocale
 \let\textlanguage\setlocale
 \let\languagetext\setlocale
+\def\textlocale#1#2{#2}
 %    \end{macrocode}
 %
 % \subsection{Errors}
@@ -8531,6 +8527,29 @@ wouldn’t exist.
   \else
     \select@language{#1}%
   \fi}
+%    \end{macrocode}
+%
+% The true branch is taken at the top level, that is, outside of any
+% group, and emulates the behavior upon exiting a group. The false
+% branch inspects the last element on the language stack (without
+% popping it! — this is done via |\selectlanguage| by means of an
+% |\aftergroup|).
+%
+%    \begin{macrocode}
+\def\unselectlanguage{%
+  \edef\bbl@tempe{Unselected: \localename. }%
+  \ifnum\currentgrouplevel=\z@
+    \bbl@pop@language
+    \bbl@info{\bbl@tempe Restored: \localename.\\Reported}%
+  \else
+    \def\bbl@tempa##1##2##3\@@{%
+      \edef\bbl@tempb{##1}%
+      \edef\bbl@tempc{##2}}%
+    \expandafter\bbl@tempa\bbl@language@stack\@@
+    \bbl@info{\bbl@tempe Restored: \bbl@tempb.\\Reported}
+    \bbl@exp{\\\selectlanguage[\bbl@tempc]{\bbl@tempb}}%
+  \fi}
+%
 %    \end{macrocode}
 %
 % \subsection{Shorthands}
@@ -12107,9 +12126,7 @@ wouldn’t exist.
 % number of digits in the number to be converted. This explains the
 % reverse set |76543210|. Digits above 10000 are not handled yet. When
 % the key contains the subkey |.F.|, the number after is treated as an
-% special case, for a fixed form (see |babel-ja.ini|, for example).
-% With the subkey |.T.|, the two digits after replace the last two
-% places of any number (see |babel-Hebr.ini|, for example).
+% special case, for a fixed form (see |babel-he.ini|, for example).
 %
 %    \begin{macrocode}
 \newcommand\localenumeral[2]{%
@@ -13652,7 +13669,7 @@ wouldn’t exist.
 % For efficiency, first preprocess the class options to remove those
 % with |=|, which are becoming increasingly frequent (no language
 % should contain this character). Here we use the more robust macro to
-% traverse a clist from the \LaTeX3 layer.
+% traverse a clist from the \LaTeX3\ layer.
 %
 %    \begin{macrocode}
 \def\bbl@tempf{,}
@@ -13839,14 +13856,15 @@ wouldn’t exist.
 %    \end{macrocode}
 %
 % \texttt{/WritingMode} attributes for bidi documents. Still only
-% foreign and document. Select is pending.
+% foreign and document. Select is pending. Not really necessary except
+% in tables, so it’s currently commented out.
 %
 %    \begin{macrocode}
-\ifnum\bbl@bidimode>\z@
-  \tagpdfsetup{
-    role/new-attribute = {babel-dir-rl}{/O/Layout/WritingMode/RlTb},
-    role/new-attribute = {babel-dir-lr}{/O/Layout/WritingMode/LrTb} }
-\fi
+% \ifnum\bbl@bidimode>\z@
+%   \tagpdfsetup{
+%     role/new-attribute = {babel-dir-rl}{/O/Layout/WritingMode/RlTb},
+%     role/new-attribute = {babel-dir-lr}{/O/Layout/WritingMode/LrTb} }
+% \fi
 %    \end{macrocode}
 %
 % Layout attributes (like \texttt{/WritingMode}) belong to structure
@@ -13911,6 +13929,12 @@ wouldn’t exist.
            PDF language tagging with \string\selectlanguage\\%
            requires vertical mode. Reported}}%
      \fi}%
+    {}%
+  \IfBabelSelectorTF{other,other*}%
+    {\bbl@once{other-tag-unimplemented}{%
+       \bbl@warning{%
+         PDF language tagging with otherlanguage and\\%
+         otherlanguage* not yet implemented.\\Reported}}}%
     {}}
 %</tagging>
 %    \end{macrocode}
@@ -14149,6 +14173,12 @@ wouldn’t exist.
     tag 'und' and script 'Latn', but expect a bad font\\%
     rendering with other scripts. You may also need set\\%
     explicitly captions and date, too}%
+   {See the manual for further details.}
+\bbl@errmessage{stack-exhausted}
+   {Language stack exhausted. The most probable causes are:\\%
+    * Too many \string\unselectlanguage's.\\%
+    * The corresponding \string\selectlanguage\space is in a\\%
+    \space\space  different grouping level}%      
    {See the manual for further details.}
 %</errors>
 %<*patterns>
@@ -16543,7 +16573,7 @@ end
         \bbl@replace\bbl@kv@fonts{ }{,}&%
         \edef\bbl@kv@attribute{bbl@ATR@\bbl@kv@label @#3@\bbl@kv@fonts}&%
         \count@\z@
-        \def\bbl@elt##1/##2\@@##3{&%
+        \def\bbl@elt##1##2##3{&%
           \bbl@ifsamestring{#3,\bbl@kv@label}{##1,##2}&%
             {\bbl@ifsamestring{\bbl@kv@fonts}{##3}&%
                {\count@\@ne}&%
