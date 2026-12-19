@@ -1,0 +1,52 @@
+% !TeX program = lualatex
+\documentclass[a4paper,12pt]{book}
+\usepackage[english,bidi=basic]{babel}
+\babelprovide[import,main]{dari}
+\babelfont[dari]{rm}{Amiri}
+
+\begin{document}
+
+\tableofcontents
+
+\chapter{آزمایش زبان دری}
+
+این سند برای آزمایش locale دری در بستهٔ Babel تهیه شده است.
+
+\section{ارقام}
+
+ارقام بومی دری: \daridigits{1234567890}.
+
+\section{شمارشگرها}
+
+حروف ابجد: \localenumeral{abjad}{15}.
+
+حروف الفبا: \localenumeral{alphabetic}{15}.
+
+\section{تاریخ‌ها}
+
+تاریخ پیش‌فرض سند: \today.
+
+تاریخ میلادیِ نمونه: \localedate[calendar=gregorian]{2026}{1}{15}.
+
+تاریخ هجری خورشیدی با مختصات داده‌شده:
+\localedate[calendar=persian]{1405}{1}{1}.
+
+تبدیل تاریخ میلادی به هجری خورشیدی:
+\localedate[calendar=persian,convert]{2026}{3}{21}.
+
+تاریخ هجری قمری با مختصات داده‌شده:
+\localedate[calendar=islamic]{1447}{10}{2}.
+
+\selectlanguage{english}
+
+\chapter{English text}
+
+This chapter checks switching from Dari to English and back.
+
+\selectlanguage{dari}
+
+\chapter{بازگشت به دری}
+
+متن دری پس از تغییر زبان نیز باید درست حروف‌چینی شود.
+
+\end{document}
