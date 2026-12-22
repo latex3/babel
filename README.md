@@ -1,6 +1,6 @@
-## Babel 26.16.144969
+## Babel 26.17
 
-(dev)
+2026-12-22
 
 `Babel` is the multilingual framework to localize documents. It fully
 supports pdfLaTeX and the Unicode engines LuaLaTeX and XeLaTeX. A few
@@ -21,9 +21,9 @@ features.
 
 The **latest stable** version is available on <https://ctan.org/pkg/babel>.
 
-**Changes** in version 26.16 are described in:
+**Changes** in version 26.17 are described in:
 
-https://latex3.github.io/babel/news/whats-new-in-babel-26.16.html
+https://latex3.github.io/babel/news/whats-new-in-babel-26.17.html
 
 Apart from the manual, you can find **information and examples** in:
 
@@ -59,10 +59,11 @@ respective authors.
 
 ### Summary of latest changes
 
-#### 26.17 (dev)
+#### 26.17 (2026-12-22)
 
-* (Internal changes)
-* `\unselectlanguage`
+* New macro: `\unselectlanguage`.
+* New locale for Dari, contributed by Amer Amikhteh (@gambi-shah).
+* Fixes in Hebrew (by Udi Fogiel) and Kazakh.
 
 #### 26.16 (2026-11-10)
 
@@ -74,14 +75,6 @@ respective authors.
 * Fixes:
   - DocumentMetadata + babel + newtxmath result in exceeded TeX capacity (#451).
   - Better handling of `\babel@save` with protected commands.
-
-#### 26.15 (2026-10-29)
-
-* More PDF tagging (but still work in progress): `phoneme` option and
-  `\selectlanguage`.
-* A mainly internal change: LaTeX and Plain are now separate files.
-* Fixes for `layout=footnotes`, the Assamese locale, `other-languages`
-  and `calendrica`.
 
 ### Previous changes
 

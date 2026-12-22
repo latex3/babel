@@ -34,7 +34,7 @@
   \DocumentMetadata{ tagging = on, language = en-GB }
 \fi
 \ProvidesFile{babel.dtx}%
-  [2026/12/19 v26.16.144969
+  [2026/12/22 v26.17
    The multilingual framework for pdfLaTeX, LuaLaTeX and XeLaTeX] 
 \documentclass{ltxdoc}
 \usepackage{babel}
@@ -6402,8 +6402,8 @@ wouldn’t exist.
 % \section{Tools}
 %
 %    \begin{macrocode}
-%<<version=26.16.144969>>
-%<<date=2026/12/19>>
+%<<version=26.17>>
+%<<date=2026/12/22>>
 %    \end{macrocode}
 %
 % \textbf{Do not use the following macros in \texttt{ldf} files. They
@@ -7854,7 +7854,6 @@ wouldn’t exist.
 %
 %    \begin{macrocode}
 \def\foreign@language#1{%
-  % set name
   \edef\languagename{#1}%
   \ifbbl@usedategroup
     \bbl@array@set\bbl@select@opts{date}{\@empty}%
