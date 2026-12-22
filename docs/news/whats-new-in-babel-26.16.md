@@ -68,7 +68,7 @@ Languages providing native digits are `algerianarabic`, `arabic`,
 
 ## Locales
 
-* The `ini` locale file for **Western Frisian** (`westernfrisian`, tag `fy`)
+The `ini` locale file for **Western Frisian** (`westernfrisian`, tag `fy`)
 has been extended by [Erik Nijenhuis](https://github.com/MacLotsen). A
 couple of [transforms (`diaeresis.hyphen` and
 `uacute.hyphen`)](https://github.com/latex3/babel/pull/453#issuecomment-6746541064)
