@@ -90,6 +90,7 @@ case, it's advisable to install TeXLive.)
 
 | Version | Release date | Most relevant changes
 | --- | --- | --- |
+| [26.17](news/whats-new-in-babel-26.17.html) | 2026-12-22 | New macro `\unselectlanguage`. New locale `dari`. |
 | [26.16](news/whats-new-in-babel-26.16.html) | 2026-11-10 | Option `mathdigits`. |
 | [26.15](news/whats-new-in-babel-26.15.html) | 2026-10-29 | More PDF tagging. |
 | [26.14](news/whats-new-in-babel-26.14.html) | 2026-10-15 | Start PDF tagging. |
