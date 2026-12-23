@@ -5,9 +5,11 @@
 (Most of the changes in this version consist of an internal
 refactoring.)
 
-**Known issue.** The style for Hungarian redefines a core `babel` macro
+<del>**Known issue.** The style for Hungarian redefines a core `babel` macro
   and it’s incompatible with this release. I haven’t found a workaroud,
-  but with `\@@magyar@active@grave@false` no error is raised.
+  but with `\@@magyar@active@grave@false` no error is raised.</del> [It
+  seems it has been fixed. See
+  [babel-magyar](https://github.com/tibortomacs/babel-hungarian).]
 
 ## `\unselectlanguage` 
 
