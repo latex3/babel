@@ -1,6 +1,6 @@
-## Babel 26.17
+## Babel 26.17.146144
 
-2026-12-22
+(dev)
 
 `Babel` is the multilingual framework to localize documents. It fully
 supports pdfLaTeX and the Unicode engines LuaLaTeX and XeLaTeX. A few
@@ -58,6 +58,8 @@ Bugs related to specific languages are best reported to their
 respective authors.
 
 ### Summary of latest changes
+
+#### 27.1 (dev)
 
 #### 26.17 (2026-12-22)
 

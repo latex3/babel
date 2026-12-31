@@ -34,7 +34,7 @@
   \DocumentMetadata{ tagging = on, language = en-GB }
 \fi
 \ProvidesFile{babel.dtx}%
-  [2026/12/22 v26.17
+  [2026/12/31 v26.17.146144
    The multilingual framework for pdfLaTeX, LuaLaTeX and XeLaTeX] 
 \documentclass{ltxdoc}
 \usepackage{babel}
@@ -665,6 +665,13 @@ whose contents are not known beforehand (for example, titles in a
 bibliography). In this regard, it is worth remembering that
 |\babelfont| does \textit{not} load any font until required, so that it
 can be used just in case.
+
+\begin{note}
+  When a secondary language is used in chunks of text that are
+  structurally and semantically relevant (for example, an alternative
+  abstract), it’s often advisable to declare it explicitly in the
+  preamble.
+\end{note}
 
 \New{3.84} With \pdftex, when a language is loaded on the fly
 (internally it’s loaded with |\babelprovide|) selectors now set the
@@ -6402,8 +6409,8 @@ wouldn’t exist.
 % \section{Tools}
 %
 %    \begin{macrocode}
-%<<version=26.17>>
-%<<date=2026/12/22>>
+%<<version=26.17.146144>>
+%<<date=2026/12/31>>
 %    \end{macrocode}
 %
 % \textbf{Do not use the following macros in \texttt{ldf} files. They
@@ -6721,20 +6728,22 @@ wouldn’t exist.
 % if the key exists or |\relax|. The code is based on arguments
 % delimited by the keys. The internal structure is a list of
 % |\bbl@elt <key>\@@ {<value>}| (with the \texttt{ini} data,
-% |\bbl@elt <section>/<key>\@@ {<value>}|).
+% |\bbl@elt <section>/<key>\@@ {<value>}|). 
 %
 %    \begin{macrocode}
 \def\bbl@@empty{\@empty}
 \def\bbl@array@set#1#2#3{%
-  \def\bbl@array@aux##1\bbl@elt#2\@@##2##3\bbl@array@aux##4{%
-    \ifx\bbl@noelt##2%
-      \gdef#1{##1\bbl@elt#2\@@{##4}}%
-    \else
-      \def\bbl@array@aux####1\bbl@elt#2\@@####2####3\bbl@array@aux####4{%
-        \gdef#1{####1\bbl@elt#2\@@{####4}####3}}%
-      \expandafter\bbl@array@aux#1\bbl@array@aux{#3}%
-    \fi}%
-  \expandafter\bbl@array@aux#1\bbl@elt#2\@@\bbl@noelt\bbl@array@aux{#3}}
+  \begingroup
+    \def\bbl@array@aux##1\bbl@elt#2\@@##2##3\bbl@array@aux##4{%
+      \ifx\bbl@noelt##2%
+        \gdef#1{##1\bbl@elt#2\@@{##4}}%
+      \else
+        \def\bbl@array@aux####1\bbl@elt#2\@@####2####3\bbl@array@aux####4{%
+          \gdef#1{####1\bbl@elt#2\@@{####4}####3}}%
+        \expandafter\bbl@array@aux#1\bbl@array@aux{#3}%
+      \fi}%
+    \expandafter\bbl@array@aux#1\bbl@elt#2\@@\bbl@noelt\bbl@array@aux{#3}%
+  \endgroup}
 \def\bbl@array@get#1#2#3{%
   \def\bbl@array@aux##1\bbl@elt#2\@@##2##3\bbl@array@aux{%
     \ifx\bbl@@empty##2\@empty\let#3\relax\else\def#3{##2}\fi}% 
@@ -6961,44 +6970,67 @@ wouldn’t exist.
 %
 % \subsection{\texttt{key=value} options and other general option}
 %
-% The following macros extract language modifiers, and only real
-% package options are kept in the option list. Modifiers are saved and
-% assigned to |\BabelModifiers| at |\bbl@load@language|; when no
-% modifiers have been given, the former is |\relax|.
+% The following macros extract ‘dotted’ keys (modifiers), handling also
+% the former syntax for provide=, with a dot separated list. The rest
+% of package options are kept in the option list to be processed below
+% by |\ProcessOptions|. Modifiers are saved and assigned at
+% |\bbl@load@language| to |\BabelModifiers|; when no modifiers have
+% been given, the former is |\relax|. Refactored in 27.1 to allow some
+% extensions, not yet fully implemented.
 %
-%    \begin{macrocode}
+%    \begin{macrocode}{
 \bbl@trace{key=value and another general options}
-\bbl@csarg\let{tempa\expandafter}\csname opt@babel.sty\endcsname
-\def\bbl@tempb#1.#2{%  Removes trailing dot
-   #1\ifx\@empty#2\else,\bbl@afterfi\bbl@tempb#2\fi}%
-\def\bbl@tempe#1=#2\@@{%
-  \bbl@csarg\edef{mod@#1}{\bbl@tempb#2}}
-\def\bbl@tempd#1.#2\@nnil{%
-  \ifx\@empty#2%
-    \edef\bbl@tempc{\ifx\bbl@tempc\@empty\else\bbl@tempc,\fi#1}%
-  \else
-    \in@{,provide=}{,#1}%
+%
+%
+\let\bbl@dotted@opts\@empty
+\let\bbl@tempc\@empty
+\bbl@ncarg\let\bbl@tempa{opt@babel.sty}
+\bbl@foreach\bbl@tempa{%
+  \in@{=}{$#1}%
+  \ifin@
+    \in@{$modifiers}{$#1}% 
+    \ifin@\else\in@{$provide}{$#1}\fi
     \ifin@
-      \edef\bbl@tempc{%
-        \ifx\bbl@tempc\@empty\else\bbl@tempc,\fi#1.\bbl@tempb#2}%
+      \bbl@forkv{#1}{%
+        \def\bbl@tempa{##2}%
+        \bbl@replace\bbl@tempa{.}{,}%
+        \bbl@exp{\\\bbl@array@set\\\bbl@dotted@opts{##1}{\bbl@tempa}}}%
     \else
-      \in@{$modifiers$}{$#1$}%
-      \ifin@
-        \bbl@tempe#2\@@
-      \else
-        \in@{=}{#1}%
-        \ifin@
-          \edef\bbl@tempc{\ifx\bbl@tempc\@empty\else\bbl@tempc,\fi#1.#2}%
-        \else
-          \edef\bbl@tempc{\ifx\bbl@tempc\@empty\else\bbl@tempc,\fi#1}%
-          \bbl@csarg\edef{mod@#1}{\bbl@tempb#2}%
-        \fi
-      \fi
+      \bbl@add@list\bbl@tempc{#1}%  
+    \fi
+  \else
+    \bbl@add@list\bbl@tempc{#1}%  
+  \fi}
+%
+\let\bbl@tempa\bbl@tempc
+%
+\def\bbl@tempb#1.#2{% dot to comma. Also removes trailing dot
+   #1\ifx\@empty#2\else,\bbl@afterfi\bbl@tempb#2\fi}%
+\def\bbl@tempd#1.#2\@nnil{%
+  % \message{^^J ((( #1 .. #2 )))}%
+  \ifx\@empty#2%  No dots
+    \bbl@add@list\bbl@tempc{#1}%
+  \else
+    \in@{=}{#1}%
+    \ifin@
+      \bbl@add@list\bbl@tempc{#1.#2}%
+    \else  % lang . mod.mod
+      \bbl@add@list\bbl@tempc{#1}%
+      \edef\bbl@tempa{\bbl@tempb#2}%
+      \bbl@exp{\\\bbl@array@set\\\bbl@dotted@opts{modifiers.#1}{\bbl@tempa}}%
     \fi
   \fi}
 \let\bbl@tempc\@empty
 \bbl@foreach\bbl@tempa{\bbl@tempd#1.\@empty\@nnil}
-\expandafter\let\csname opt@babel.sty\endcsname\bbl@tempc
+% Temporary. Just restore the provide stuff
+\bbl@foreach{provide,provide+,provide*}{%
+  \bbl@array@get\bbl@dotted@opts{#1}\bbl@tempa
+  \ifx\bbl@tempa\relax\else
+    \bbl@exp{\\\bbl@add@list\\\bbl@tempc{#1=\bbl@tempa}}%
+  \fi}
+\bbl@carg\let{opt@babel.sty}\bbl@tempc
+%\show\bbl@tempc
+%\show\bbl@dotted@opts
 %    \end{macrocode}
 %
 % The next option tells \babel{} to leave shorthand characters active
@@ -11285,7 +11317,7 @@ wouldn’t exist.
     % == 'Export' data ==
     \bbl@ini@exports{#2}%
     \global\bbl@csarg\let{inidata@\languagename}\bbl@inidata
-    \global\bbl@csarg\let{inidatatag@\localeinfo*\languagename}\bbl@inidata
+    \global\bbl@csarg\let{inidatatag@\localeinfo*{tag.bcp47}}\bbl@inidata
     \global\let\bbl@inidata\@empty
     \bbl@xin@{,\languagename,}{,\bbl@ini@loaded,}%
     \ifin@\else
@@ -11463,6 +11495,7 @@ wouldn’t exist.
   \fi%
   \bbl@exportkey{llevel}{identification/load.level}{}%
   \bbl@exportkey{elname}{identification/name.english}{}%
+  \bbl@exportkey{dcname}{identification/name.declared}{}%
   \bbl@exp{\\\bbl@exportkey{lname}{identification/name.opentype}%
     {\csname bbl@elname@\languagename\endcsname}}%
   \bbl@exportkey{tbcp}{identification/tag.bcp47}{}%
@@ -12268,6 +12301,7 @@ wouldn’t exist.
 % \@namedef{bbl@info@name.locale}{lcname}
 \@namedef{bbl@info@tag.ini}{lini}
 \@namedef{bbl@info@name.english}{elname}
+\@namedef{bbl@info@name.declared}{dcname}
 \@namedef{bbl@info@name.opentype}{lname}
 \@namedef{bbl@info@tag.bcp47}{tbcp}
 \@namedef{bbl@info@language.tag.bcp47}{lbcp}
@@ -13533,8 +13567,7 @@ wouldn’t exist.
        \ifx\bbl@loaded\@empty\else,\bbl@loaded\fi}%
      \expandafter\let\expandafter\bbl@afterlang
         \csname\CurrentOption.ldf-h@@k\endcsname
-     \expandafter\let\expandafter\BabelModifiers
-        \csname bbl@mod@\CurrentOption\endcsname
+     \bbl@exp{\\\bbl@array@get\\\bbl@dotted@opts{modifiers.\CurrentOption}}\BabelModifiers
      \bbl@exp{\\\AtBeginDocument{%
        \\\bbl@usehooks@lang{\CurrentOption}{begindocument}{{\CurrentOption}}}}}%
     {\bbl@error{unknown-package-option}{}{}{}}}
@@ -24906,7 +24939,13 @@ local function skippable(n)
   if id == GLUE or id == PENALTY then
     return true
   elseif id == GLYPH then
-    return l1_whitespace[bidi_class(n.char)] == true
+    local fnt = font.getfont(n.font).name
+    -- Tentative test:
+    if fnt:find('^cmmi%d+') or fnt:find('^cmsy%d+') or fnt:find('^cmr%d+') then
+      return false
+    else
+      return l1_whitespace[bidi_class(n.char)] == true
+    end
   end
   return false
 end
